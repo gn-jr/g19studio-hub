@@ -3,10 +3,20 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --legacy-peer-deps --no-audit --no-fund
 COPY . .
-RUN npm run build
+ENV NITRO_PRESET=node-server
+RUN npm run build && \
+    if [ ! -f /app/.output/server/index.mjs ]; then \
+      echo "=== Isi /app ==="; ls -la /app; \
+      echo "=== Isi .output ==="; ls -la /app/.output /app/.output/server 2>/dev/null || true; \
+      echo "=== Isi dist ==="; ls -la /app/dist /app/dist/server /app/dist/client 2>/dev/null || true; \
+      exit 1; \
+    fi
 
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-RUN printf 'server {\n  listen 80;\n  root /usr/share/nginx/html;\n  index index.html;\n  location / {\n    try_files $uri $uri/ /index.html;\n  }\n}\n' > /etc/nginx/conf.d/default.conf
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=3000
+COPY --from=build /app/.output ./.output
+EXPOSE 3000
+CMD ["node", ".output/server/index.mjs"]
