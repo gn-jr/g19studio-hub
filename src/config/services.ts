@@ -95,7 +95,7 @@ export const serviceGroups: ServiceGroup[] = [
         groupId: "home-server",
         category: "Home Server",
         tags: ["ssh", "private", "tailscale"],
-        command: "ssh gnjr@100.127.238.74",
+        command: "ssh g19studio",
         action: "copy",
         iconTone: "cyan",
       },
